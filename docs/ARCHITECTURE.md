@@ -15,7 +15,7 @@
 
 1. 클라이언트 → `POST /v1/chat` → (선택) Bearer 검증 → 레이트 리밋 → `_run_chat`
 2. LangGraph `invoke` → `call_model` / `call_tools` 반복 → 마지막 AI 메시지 텍스트 추출
-3. 장기 메모리: `memory.json` (프로젝트 루트 고정), `history` 상한은 `AGENT_MEMORY_HISTORY_MAX_ITEMS`
+3. [프로젝트 메모리](MEMORY.md)와 업로드는 인증 범위별로 분리하며 승인된 메모리만 사용한다. 전송 검토 모드는 reviewed_chat.py를 사용한다.
 4. 대화 문맥: `agent_checkpoint.db` + `SqliteSaver`
 
 ## 확장 포인트

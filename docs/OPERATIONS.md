@@ -11,7 +11,7 @@
 
 - 애플리케이션 오류 로그: `logs/api-errors.log`
 - **순환**: `RotatingFileHandler` — `AGENT_LOG_MAX_BYTES`, `AGENT_LOG_BACKUP_COUNT`
-- 사용자 메시지 전문은 기록하지 않으며 미리보기만 남김 (`AGENT_LOG_MESSAGE_PREVIEW_CHARS`)
+- 사용자 메시지와 미리보기는 API 오류 로그에 기록하지 않는다. [접근 및 전송 설정](MEMORY.md)을 참고한다.
 
 ## 보안 운영
 

@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-import secrets
+import os
 
+from fastapi import HTTPException
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
+
+from memory_api import identity
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -22,10 +25,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
 
 class BearerAuthMiddleware(BaseHTTPMiddleware):
-    """
-    AGENT_API_BEARER_TOKEN 이 설정된 경우에만 활성화.
-    /health, /ready, OpenAPI 문서 등은 예외.
-    """
+    """Bind every private route to a server-selected vault."""
 
     PUBLIC_PATHS = frozenset(
         {
@@ -43,31 +43,37 @@ class BearerAuthMiddleware(BaseHTTPMiddleware):
         self._token = bearer_token
 
     async def dispatch(self, request: Request, call_next):
-        if not self._token:
-            return await call_next(request)
-        path = request.url.path
-        if path in self.PUBLIC_PATHS:
-            return await call_next(request)
-        auth = request.headers.get("authorization") or ""
-        if not auth.startswith("Bearer "):
-            return JSONResponse(
-                status_code=401,
-                content={
-                    "error": {
-                        "code": "unauthorized",
-                        "message": "Authorization: Bearer 토큰이 필요합니다.",
-                    }
-                },
-            )
-        presented = auth[7:].strip()
-        if not secrets.compare_digest(presented, self._token):
-            return JSONResponse(
-                status_code=401,
-                content={
-                    "error": {
-                        "code": "unauthorized",
-                        "message": "유효하지 않은 토큰입니다.",
-                    }
-                },
-            )
-        return await call_next(request)
+        if request.url.path not in self.PUBLIC_PATHS:
+            try:
+                request.state.vault, request.state.review, request.state.policy = identity(request, self._token)
+            except HTTPException as exc:
+                return JSONResponse(
+                    status_code=exc.status_code, content={"error": {"code": "access_denied", "message": exc.detail}}
+                )
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+
+class UploadLimit:
+    """Limit incoming multipart bodies before the framework spools their contents."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] != "POST":
+            return await self.app(scope, receive, send)
+        if not scope["path"].rstrip("/").endswith("/v1/upload"):
+            return await self.app(scope, receive, send)
+        remaining = int(os.getenv("AGENT_UPLOAD_MAX_BYTES", str(25 * 1024 * 1024))) + 65536
+
+        async def limited():
+            nonlocal remaining
+            message = await receive()
+            remaining -= len(message.get("body", b""))
+            if remaining < 0:
+                raise HTTPException(413, "Upload too large.")
+            return message
+
+        await self.app(scope, limited, send)
