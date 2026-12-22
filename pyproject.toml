@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "pydantic-settings>=2.7.0",
+    "python-multipart>=0.0.20",
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.32.0",
     "langchain>=1.2.15",
@@ -30,7 +31,10 @@ build-backend = "setuptools.build_meta"
 # 최상위 폴더(logs, integration 등)를 파이썬 패키지로 자동 탐색하면 editable 설치가 실패할 수 있습니다.
 [tool.setuptools]
 packages = []
-py-modules = []
+py-modules = ["agent_memory", "memory_store", "api_server", "api_middleware", "app_settings", "main", "memory_api", "reviewed_chat", "safe_math", "slack_notifier"]
+
+[project.scripts]
+agent-memory = "agent_memory:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

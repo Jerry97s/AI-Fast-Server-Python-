@@ -4,7 +4,9 @@
 
 LangGraph 기반 대화형 AI 에이전트 서버.  
 OpenAI ChatGPT를 LLM으로 사용하며, FastAPI HTTP 서버와 Windows 서비스 배포를 지원한다.  
-C# WPF 클라이언트 연동 예제 포함.
+서버를 시작하고 GET /health로 연결을 확인한 뒤 POST /chat 또는 POST /v1/chat으로 대화한다.
+고객사별 권한, 메모리 검토, 전송 승인 설정은 [프로젝트 메모리](docs/MEMORY.md)를 참고한다.
+기본 모드는 단일 로컬 사용자용이며 전송 전 검토는 AGENT_REVIEW_CHAT=1로 설정한다.
 
 ---
 
@@ -16,7 +18,7 @@ C# WPF 클라이언트 연동 예제 포함.
 | AI 프레임워크 | LangChain + LangGraph | 1.2.15+ / 1.1.9 |
 | 웹 프레임워크 | FastAPI | 0.115.0+ |
 | ASGI 서버 | Uvicorn | 0.32.0+ |
-| 메모리 | JSON 파일 + SQLite | - |
+| 메모리 | 범위별 SQLite | - |
 | Windows 서비스 | pywin32 | 307+ |
 | 패키지 관리 | uv | - |
 | Python | CPython | 3.14 |
@@ -39,7 +41,7 @@ AI_Agent_Py/
 │   └── SECURITY_AND_DEPLOYMENT.md
 ├── pyproject.toml           # 의존성 및 프로젝트 설정
 ├── .env                     # 환경 변수 (OPENAI_API_KEY 등, Git 제외)
-├── memory.json              # 에이전트 장기 메모리 저장소
+├── memory.json              # 이전 데이터 보존용 (자동 로드 안 함)
 ├── scripts/
 │   ├── install_service_admin.cmd   # 서비스 설치 (관리자 권한)
 │   └── remove_service_admin.cmd    # 서비스 제거
@@ -93,7 +95,7 @@ uv run uvicorn api_server:app --host 127.0.0.1 --port 8787
 | `/health` | GET | 서비스 상태, `version`, `model`(비밀 없음) |
 | `/ready` | GET | SQLite·logs 쓰기 검사(503이면 준비 안 됨) |
 | `/v1/chat` | POST | 메시지 전송 및 응답 수신 |
-| `/v1/upload` | POST | 파일 업로드 (logs/ 저장) |
+| `/v1/upload` | POST | 범위별 파일 업로드 및 ID 반환 |
 
 요청 예시:
 ```json
@@ -132,31 +134,14 @@ uv run uvicorn api_server:app --host 127.0.0.1 --port 8787
 └──────┬───────────┬──────────────┬────┘
        ▼           ▼              ▼
   ┌─────────┐ ┌──────────┐ ┌──────────────┐
-  │  OpenAI │ │  SQLite  │ │ memory.json  │
+  │  OpenAI │ │  SQLite  │ │  memory.db   │
   │   API   │ │Checkpoint│ │  장기 메모리  │
   └─────────┘ └──────────┘ └──────────────┘
 ```
 
 ---
 
-## 프로젝트 분석
-
-> 상세 분석: [PROJECT_ANALYSIS.md](PROJECT_ANALYSIS.md)
-
-### 수준 점수 (자체 평가 · 하드닝 반영 후)
-
-| 항목 | 점수 |
-|------|:----:|
-| 아키텍처 | 10 / 10 |
-| 코드 품질 | 10 / 10 |
-| 보안 | 10 / 10 |
-| 성능 | 10 / 10 |
-| 문서화 | 10 / 10 |
-| 운영성 | 10 / 10 |
-| 확장성 | 10 / 10 |
-| **종합** | **10 / 10** |
-
-*실제 배포 환경·트래픽·규제에 따라 추가 하드닝이 필요할 수 있습니다.*
+## 서버 구성
 
 ### 주요 장점
 

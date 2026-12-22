@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     agent_api_port: int = Field(default=8787, validation_alias="AGENT_API_PORT")
 
     # HTTP — CORS (프로덕션에서는 특정 출처만 나열 권장; 와일드카드는 개발 편의용)
-    agent_cors_origins: str = Field(default="*", validation_alias="AGENT_CORS_ORIGINS")
+    agent_cors_origins: str = Field(default="", validation_alias="AGENT_CORS_ORIGINS")
 
     # 선택: 원격 노출 시 역프록시 뒤에서 Bearer로 API 보호 (비우면 비활성)
     agent_api_bearer_token: SecretStr | None = Field(
@@ -54,7 +54,7 @@ class Settings(BaseSettings):
         default=120, validation_alias="AGENT_RATE_LIMIT_PER_MINUTE"
     )
     agent_log_message_preview_chars: int = Field(
-        default=120, validation_alias="AGENT_LOG_MESSAGE_PREVIEW_CHARS"
+        default=0, validation_alias="AGENT_LOG_MESSAGE_PREVIEW_CHARS"
     )
     agent_log_max_bytes: int = Field(
         default=5_242_880, validation_alias="AGENT_LOG_MAX_BYTES"
